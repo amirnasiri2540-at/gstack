@@ -220,11 +220,21 @@ if (-not $NoDrive) {
 }
 
 if ($DriveRoot) {
-    $target = Join-Path $DriveRoot 'AOS - Master'
-    New-Item -ItemType Directory -Path $target -Force | Out-Null
-    Copy-Item -LiteralPath $Dest -Destination $target -Recurse -Force
-    Ok "copied to $target\$Stamp"
-    Say "  Google Drive will sync it. Check drive.google.com in a few minutes."
+    # در try گذاشته شده چون بکاپ محلی تا اینجا کامل و سالم است.
+    # یک خطای Drive (قطع همگام‌سازی، فضای پر، فایل قفل) نباید کاری کند که
+    # کاربر فکر کند کل عملیات شکست خورده.
+    try {
+        $target = Join-Path $DriveRoot 'AOS - Master'
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        Copy-Item -LiteralPath $Dest -Destination $target -Recurse -Force
+        Ok "copied to $target\$Stamp"
+        Say "  Google Drive will sync it. Check drive.google.com in a few minutes."
+    }
+    catch {
+        Warn "could not copy to Google Drive: $($_.Exception.Message)"
+        Say "  Your local backup is complete and safe. Upload it by hand:"
+        Say "    $Dest"
+    }
 }
 else {
     Warn "Google Drive for Desktop not found"
